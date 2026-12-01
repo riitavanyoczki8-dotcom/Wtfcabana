@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>WTF // Szabadulószoba</title>
+
+  <!-- Google Fonts: Tömbös, graffiti és monospace betűtípusok -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-black: #000000;
+      --fg-white: #ffffff;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0a0a0a;
+      color: var(--fg-white);
+      font-family: 'Space Mono', monospace;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Finom halftone / zine zaj textúra */
+    .zine-bg {
+      background-color: #000000;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+        radial-gradient(rgba(255, 255, 255, 0.06) 1px, #000000 1px);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+    }
+
+    /* Betűtípus segédosztályok */
+    .font-block {
+      font-family: 'Anton', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    .font-graffiti {
+      font-family: 'Permanent Marker', cursive;
+    }
+
+    .font-mono-tech {
+      font-family: 'Space Mono', monospace;
+    }
+
+    /* 3D drótvázas (wireframe) szöveg stílus */
+    .text-wireframe {
+      color: #000000;
+      -webkit-text-stroke: 1.5px #ffffff;
+      text-shadow: 3px 3px 0px #ffffff;
+    }
+
+    /* Kemény 3D eltolt árnyék (hard offset shadow) */
+    .hard-shadow {
+      box-shadow: 4px 4px 0px #ffffff;
+    }
+
+    .hard-shadow-sm {
+      box-shadow: 2px 2px 0px #ffffff;
+    }
+
+    .hard-shadow-active:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #ffffff;
+    }
+
+    /* iPhone 14 keret asztali nézetben, mobilon teljes képernyő */
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      max-height: 932px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    @media (min-width: 500px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at center, #1c1c1c 0%, #050505 100%);
+      }
+      .app-shell {
+        width: 390px;
+        height: 844px;
+        border: 3px solid #ffffff;
+        border-radius: 36px;
+        box-shadow: 10px 10px 0px rgba(255, 255, 255, 0.9);
+      }
+    }
+
+    /* Rázkódás animáció hibás kódnál */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.38s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* Feloldás pulzálás */
+    @keyframes unlockFlash {
+      0% { background-color: #000000; color: #ffffff; }
+      50% { background-color: #ffffff; color: #000000; }
+      100% { background-color: #000000; color: #ffffff; }
+    }
+    .animate-unlock {
+      animation: unlockFlash 0.55s ease-in-out 2;
+    }
+
+    /* Felhasznált segítség ikon áthúzás */
+    .hint-used {
+      opacity: 0.42;
+      pointer-events: none;
+      position: relative;
+    }
+    .hint-used::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      background: linear-gradient(
+        to top right,
+        transparent calc(50% - 2.5px),
+        #ffffff calc(50% - 2.5px),
+        #ffffff calc(50% + 2.5px),
+        transparent calc(50% + 2.5px)
+      );
+      pointer-events: none;
+    }
+
+    /* Akasztófa betű billentyű áthúzva */
+    .key-used {
+      opacity: 0.35;
+      pointer-events: none;
+      position: relative;
+      box-shadow: none !important;
+    }
+    .key-used::after {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      background: linear-gradient(
+        to top right,
+        transparent calc(50% - 1.5px),
+        #ffffff calc(50% - 1.5px),
+        #ffffff calc(50% + 1.5px),
+        transparent calc(50% + 1.5px)
+      );
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FŐ IPHONE 14 ALKALMAZÁS KONTÉNER -->
+  <div id="app" class="app-shell zine-bg">
+
+    <!-- ==================== FELSŐ SÁV: LOGÓ + IDŐZÍTŐ ==================== -->
+    <header class="shrink-0 border-b-[3px] border-white bg-black px-3 py-2.5 flex items-center justify-between gap-2 z-20">
+      <!-- Kör alakú WTF / Szabadulószoba SVG Embléma -->
+      <div class="flex items-center gap-2">
+        <div class="w-12 h-12 rounded-full border-2 border-white bg-black flex items-center justify-center shrink-0 overflow-hidden hard-shadow-sm">
+          <svg viewBox="0 0 100 100" class="w-11 h-11" aria-label="WTF Logo">
+            <circle cx="50" cy="50" r="48" fill="#000000" />
+            <!-- 3D drótvázas W alap -->
+            <path d="M12 24 L26 24 L26 60 L38 46 L50 60 L50 24 L66 24 L66 76 L50 76 L38 62 L26 76 L12 76 Z"
+                  fill="#000000" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="miter"/>
+            <path d="M66 24 L74 30 L74 82 L66 76 M26 24 L33 30 L33 52"
+                  fill="none" stroke="#ffffff" stroke-width="2" />
+            <!-- Graffiti ecsetvonásos TF felirat -->
+            <text x="41" y="69" font-family="'Permanent Marker', cursive" font-size="40" fill="#ffffff" transform="rotate(-8 50 50)" stroke="#000000" stroke-width="1.5">TF</text>
+            <!-- Apró felirat alul -->
+            <text x="50" y="90" text-anchor="middle" font-family="'Space Mono', monospace" font-size="7.5" font-weight="700" fill="#ffffff" letter-spacing="0.5">ESCAPE ROOM</text>
+          </svg>
+        </div>
+        <div class="leading-none">
+          <div class="font-block text-sm tracking-wider text-white">SZABADULÓ</div>
+          <div class="font-graffiti text-xs text-white -mt-0.5">SZOBA</div>
+        </div>
+      </div>
+
+      <!-- Beépített Visszaszámláló Időzítő + Vezérlők -->
+      <div class="flex items-center gap-1.5">
+        <div class="border-2 border-white bg-black px-2.5 py-1 rounded-md hard-shadow-sm">
+          <div id="timerDisplay" class="font-mono-tech font-bold text-xl leading-none tracking-wider text-white">60:00</div>
+        </div>
+
+        <!-- Start / Szünet gomb -->
+        <button id="btnTimerToggle" type="button" aria-label="Időzítő indítása vagy szüneteltetése"
+          class="w-9 h-9 border-2 border-white rounded-md bg-white text-black flex items-center justify-center hard-shadow-sm hard-shadow-active transition-transform">
+          <!-- Play ikon alapértelmezettként -->
+          <svg id="iconPlay" class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="iconPause" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+
+        <!-- Újraindítás (Dupla jóváhagyásos) gomb -->
+        <button id="btnTimerReset" type="button" aria-label="Időzítő újraindítása"
+          class="w-9 h-9 border-2 border-white rounded-md bg-black text-white flex items-center justify-center hard-shadow-sm hard-shadow-active transition-transform">
+          <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== KÖZÉPSŐ JÁTÉKTÉR ==================== -->
+    <main class="flex-1 overflow-y-auto px-4 py-3 flex flex-col justify-center relative">
+
+      <!-- ==================== 1. FÁZIS: KÓDFEJTVÉNY (052027) ==================== -->
+      <section id="phaseCode" class="w-full flex flex-col items-center justify-between gap-3">
+        <!-- Cím -->
+        <div class="text-center">
+          <div class="inline-block border-2 border-white px-2.5 py-0.5 text-[11px] font-bold tracking-widest uppercase mb-1 bg-black">
+            1. FÁZIS // HOZZÁFÉRÉSI KÓD
+          </div>
+          <h1 class="font-block text-4xl text-wireframe tracking-wider leading-none">
+            ADD MEG A KÓDOT
+          </h1>
+          <p class="font-graffiti text-sm text-white mt-1">
+            6 számjegyű titkos zár
+          </p>
+        </div>
+
+        <!-- 6 számjegyű kódbeviteli dobozok -->
+        <div id="codeBoxesWrapper" class="w-full max-w-[330px] flex flex-col items-center gap-2">
+          <div id="codeBoxes" class="grid grid-cols-6 gap-2 w-full">
+            <div class="code-box h-13 aspect-[4/5] border-[3px] border-white rounded-md bg-black flex items-center justify-center font-mono-tech text-2xl font-bold hard-shadow-sm"></div>
+            <div class="code-box h-13 aspect-[4/5] border-[3px] border-white rounded-md bg-black flex items-center justify-center font-mono-tech text-2xl font-bold hard-shadow-sm"></div>
+            <div class="code-box h-13 aspect-[4/5] border-[3px] border-white rounded-md bg-black flex items-center justify-center font-mono-tech text-2xl font-bold hard-shadow-sm"></div>
+            <div class="code-box h-13 aspect-[4/5] border-[3px] border-white rounded-md bg-black flex items-center justify-center font-mono-tech text-2xl font-bold hard-shadow-sm"></div>
+            <div class="code-box h-13 aspect-[4/5] border-[3px] border-white rounded-md bg-black flex items-center justify-center font-mono-tech text-2xl font-bold hard-shadow-sm"></div>
+            <div class="code-box h-13 aspect-[4/5] border-[3px] border-white rounded-md bg-black flex items-center justify-center font-mono-tech text-2xl font-bold hard-shadow-sm"></div>
+          </div>
+
+          <!-- Visszajelző sáv -->
+          <div id="codeFeedback" class="h-6 flex items-center justify-center text-xs font-bold tracking-widest uppercase text-white">
+            &nbsp;
+          </div>
+        </div>
+
+        <!-- Saját 3x4-es érintésre optimalizált numerikus billentyűzet -->
+        <div class="grid grid-cols-3 gap-2.5 w-full max-w-[310px]">
+          <button type="button" data-num="1" class="num-key h-14 border-2 border-white rounded-lg bg-black text-white font-block text-2xl hard-shadow-sm hard-shadow-active">1</button>
+          <button type="button" data-num="2" class="num-key h-14 border-2 border-white rounded-lg bg-black text-white font-block text-2xl hard-shadow-sm hard-shadow-active">2</button>
+          <button type="button" data-num="3" class="num-key h-14 border-2 border-white rounded-lg bg-black text-white font-block text-2xl hard-shadow-sm hard-shadow-active">3</button>
+          <button type="button" data-num="4" class="num-key h-14 border-2 border-white rounded-lg bg-black text-white font-block text-2xl hard-shadow-sm hard-shadow-active">4</button>
+          <button type="button" data-num="5" class="num-key h-14 border-2 border-white rounded-lg bg-black text-white font-block text-2xl hard-shadow-sm hard-shadow-active">5</button>
+          <button type="button" data-num="6" class="num-key h-14 border-2 border-white rounded-lg bg-black text-white font-block text-2xl hard-shadow-sm hard-shadow-active">6</button>
+          <button type="button" data-num="7" class="num-key h-14 border-2 border-white rounded-lg bg-black text-white font-block text-2xl hard-shadow-sm hard-shadow-active">7</button>
+          <button type="button" data-num="8" class="num-key h-14 border-2 border-white rounded-lg bg-black text-white font-block text-2xl hard-shadow-sm hard-shadow-active">8</button>
+          <button type="button" data-num="9" class="num-key h-14 border-2 border-white rounded-lg bg-black text-white font-block text-2xl hard-shadow-sm hard-shadow-active">9</button>
+
+          <button type="button" id="btnCodeDel" class="h-14 border-2 border-white rounded-lg bg-black text-white font-mono-tech text-xs font-bold tracking-wider hard-shadow-sm hard-shadow-active">TÖRLÉS</button>
+          <button type="button" data-num="0" class="num-key h-14 border-2 border-white rounded-lg bg-black text-white font-block text-2xl hard-shadow-sm hard-shadow-active">0</button>
+          <button type="button" id="btnCodeOk" class="h-14 border-2 border-white rounded-lg bg-white text-black font-block text-xl tracking-wider hard-shadow-sm hard-shadow-active">OK</button>
+        </div>
+      </section>
+
+      <!-- ==================== 2. FÁZIS: AKASZTÓFA (DIAKNAPOK) ==================== -->
+      <section id="phaseHangman" class="hidden w-full flex flex-col items-center justify-between gap-2.5">
+        <!-- Fejléc -->
+        <div class="w-full flex items-center justify-between">
+          <div class="border-2 border-white px-2 py-0.5 text-[10px] font-bold tracking-widest uppercase bg-black">
+            2. FÁZIS // AKASZTÓFA
+          </div>
+          <div class="text-xs font-bold tracking-wider">
+            HIBÁK: <span id="hangmanMistakes" class="bg-white text-black px-1.5 py-0.5 rounded-sm">0/7</span>
+          </div>
+        </div>
+
+        <!-- Ecsetvonásos fekete-fehér SVG Akasztófa -->
+        <div class="w-full max-w-[230px] border-[3px] border-white rounded-xl bg-black p-2 hard-shadow relative">
+          <svg id="hangmanSvg" viewBox="0 0 220 155" class="w-full h-auto block" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+            <!-- 1. hiba: Állvány (alap, oszlop, felső gerenda, támasz) -->
+            <g id="hm-part-1" class="hidden" stroke-width="5">
+              <path d="M22 142 L105 140" />
+              <path d="M52 141 L50 18" />
+              <path d="M48 20 L146 18" />
+              <path d="M52 46 L80 20" />
+            </g>
+            <!-- 2. hiba: Kötél -->
+            <g id="hm-part-2" class="hidden" stroke-width="4">
+              <path d="M142 20 L142 42" />
+            </g>
+            <!-- 3. hiba: Fej -->
+            <g id="hm-part-3" class="hidden" stroke-width="4.5">
+              <circle cx="142" cy="57" r="14" />
+            </g>
+            <!-- 4. hiba: Törzs -->
+            <g id="hm-part-4" class="hidden" stroke-width="4.5">
+              <path d="M142 71 L141 110" />
+            </g>
+            <!-- 5. hiba: Bal kar -->
+            <g id="hm-part-5" class="hidden" stroke-width="4">
+              <path d="M141 80 L118 98" />
+            </g>
+            <!-- 6. hiba: Jobb kar -->
+            <g id="hm-part-6" class="hidden" stroke-width="4">
+              <path d="M141 80 L165 97" />
+            </g>
+            <!-- 7. hiba: Lábak + X szemek -->
+            <g id="hm-part-7" class="hidden" stroke-width="4">
+              <path d="M141 110 L122 135" />
+              <path d="M141 110 L161 135" />
+              <path d="M135 53 L139 57 M139 53 L135 57" stroke-width="2.5" />
+              <path d="M145 53 L149 57 M149 53 L145 57" stroke-width="2.5" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Megfejtendő szó dobozai (DIAKNAPOK - 9 betű) -->
+        <div id="wordDisplay" class="flex items-center justify-center gap-1.5 w-full my-1">
+          <!-- JS tölti fel -->
+        </div>
+
+        <!-- Vereség overlay banner (ha elérte a 7 hibát) -->
+        <div id="hangmanLoseBox" class="hidden w-full border-[3px] border-white bg-black p-3 rounded-xl text-center hard-shadow">
+          <div class="font-block text-2xl text-white tracking-wider">ELBUKTÁTOK EZT A KÖRT!</div>
+          <p class="text-xs text-white/80 mt-1 mb-3">Az időzítő tovább megy – próbáljátok újra!</p>
+          <button id="btnHangmanRetry" type="button"
+            class="w-full py-2.5 border-2 border-white rounded-lg bg-white text-black font-block text-lg tracking-wider hard-shadow-sm hard-shadow-active">
+            ÚJRAPRÓBÁLÁS
+          </button>
+        </div>
+
+        <!-- Kompakt A-Z érintőbillentyűzet -->
+        <div id="alphaKeyboard" class="w-full flex flex-col gap-1.5">
+          <!-- JS generálja a 3 sort -->
+        </div>
+      </section>
+
+      <!-- ==================== 3. FÁZIS: GYŐZELMI KÉPERNYŐ ==================== -->
+      <section id="phaseVictory" class="hidden w-full flex flex-col items-center justify-center text-center gap-4">
+        <div class="border-[3px] border-white bg-black rounded-2xl p-5 w-full hard-shadow">
+          <div class="inline-block bg-white text-black font-mono-tech text-xs font-bold px-3 py-1 rounded-sm tracking-widest uppercase mb-3">
+            KÜLDETÉS TELJESÍTVE
+          </div>
+
+          <h2 class="font-block text-3xl leading-tight text-wireframe tracking-wide">
+            SIKERESEN VÉGIGVITTÉTEK A SZABADULÓSZOBÁT!
+          </h2>
+
+          <div class="my-4 py-2 border-y-2 border-dashed border-white">
+            <div class="text-[11px] uppercase tracking-widest text-white/75">VÉGSŐ MEGFEJTÉS</div>
+            <div class="font-graffiti text-3xl text-white tracking-widest mt-1">DIAKNAPOK</div>
+          </div>
+
+          <!-- Statisztikák -->
+          <div class="grid grid-cols-2 gap-2.5 text-left mt-3">
+            <div class="border-2 border-white rounded-lg p-2.5 bg-black">
+              <div class="text-[10px] uppercase tracking-wider text-white/70">FENNMARADÓ IDŐ</div>
+              <div id="winRemainingTime" class="font-mono-tech text-xl font-bold text-white mt-0.5">60:00</div>
+            </div>
+            <div class="border-2 border-white rounded-lg p-2.5 bg-black">
+              <div class="text-[10px] uppercase tracking-wider text-white/70">ELTÉLT IDŐ</div>
+              <div id="winElapsedTime" class="font-mono-tech text-xl font-bold text-white mt-0.5">00:00</div>
+            </div>
+            <div class="col-span-2 border-2 border-white rounded-lg p-2.5 bg-black flex items-center justify-between">
+              <div class="text-xs uppercase tracking-wider text-white/80">MARADÉK SEGÍTSÉG</div>
+              <div id="winHintsLeft" class="font-block text-2xl text-white">3/3</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== ALSÓ SÁV: 3 SEGÍTSÉG RENDSZER ==================== -->
+    <footer class="shrink-0 border-t-[3px] border-white bg-black px-4 py-2.5 flex items-center justify-between z-20">
+      <div class="flex flex-col">
+        <span class="font-block text-sm tracking-wider text-white leading-none">SEGÍTSÉGEK</span>
+        <span class="font-mono-tech text-xs text-white/80 mt-0.5">ELÉRHETŐ: <strong id="hintsCounter" class="text-white">3/3</strong></span>
+      </div>
+
+      <!-- 3 db azonos villanykörte ikon -->
+      <div class="flex items-center gap-3">
+        <button type="button" data-hint-index="0" aria-label="1. segítség felhasználása"
+          class="hint-btn w-12 h-12 border-2 border-white rounded-lg bg-black text-white flex items-center justify-center hard-shadow-sm hard-shadow-active transition-all">
+          <svg class="w-6 h-6 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 18h6m-5 3h4M12 3a6 6 0 00-3.8 10.64c.58.48.8 1.2.8 1.95V16h6v-.41c0-.75.22-1.47.8-1.95A6 6 0 0012 3z"/>
+          </svg>
+        </button>
+
+        <button type="button" data-hint-index="1" aria-label="2. segítség felhasználása"
+          class="hint-btn w-12 h-12 border-2 border-white rounded-lg bg-black text-white flex items-center justify-center hard-shadow-sm hard-shadow-active transition-all">
+          <svg class="w-6 h-6 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 18h6m-5 3h4M12 3a6 6 0 00-3.8 10.64c.58.48.8 1.2.8 1.95V16h6v-.41c0-.75.22-1.47.8-1.95A6 6 0 0012 3z"/>
+          </svg>
+        </button>
+
+        <button type="button" data-hint-index="2" aria-label="3. segítség felhasználása"
+          class="hint-btn w-12 h-12 border-2 border-white rounded-lg bg-black text-white flex items-center justify-center hard-shadow-sm hard-shadow-active transition-all">
+          <svg class="w-6 h-6 stroke-current" fill="none" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 18h6m-5 3h4M12 3a6 6 0 00-3.8 10.64c.58.48.8 1.2.8 1.95V16h6v-.41c0-.75.22-1.47.8-1.95A6 6 0 0012 3z"/>
+          </svg>
+        </button>
+      </div>
+    </footer>
+
+    <!-- ==================== DUPLA JÓVÁHAGYÁSOS RESET MODÁLIS ABLAK ==================== -->
+    <div id="resetModal" class="hidden absolute inset-0 bg-black/85 backdrop-blur-xs z-50 flex items-center justify-center p-5">
+      <!-- 1. LÉPÉS -->
+      <div id="resetStep1" class="w-full max-w-[330px] border-[3px] border-white bg-black rounded-2xl p-5 hard-shadow">
+        <div class="inline-block bg-white text-black text-[10px] font-bold px-2 py-0.5 tracking-widest uppercase mb-2">
+          IDŐZÍTŐ ÚJRAINDÍTÁSA (1/2)
+        </div>
+        <h3 class="font-block text-2xl text-white tracking-wide mb-2">BIZTOSAN ÚJRA AKAROD INDÍTANI?</h3>
+        <p class="text-xs text-white/80 leading-relaxed mb-5">
+          Biztosan újra akarod indítani az időzítőt? A következő lépésben véglegesítened kell a döntést.
+        </p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btnResetCancel1" type="button"
+            class="py-2.5 border-2 border-white rounded-lg bg-black text-white font-block text-base tracking-wider hard-shadow-sm hard-shadow-active">
+            MÉGSE
+          </button>
+          <button id="btnResetNext" type="button"
+            class="py-2.5 border-2 border-white rounded-lg bg-white text-black font-block text-base tracking-wider hard-shadow-sm hard-shadow-active">
+            TOVÁBB
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. LÉPÉS -->
+      <div id="resetStep2" class="hidden w-full max-w-[330px] border-[3px] border-white bg-black rounded-2xl p-5 hard-shadow">
+        <div class="inline-block bg-white text-black text-[10px] font-bold px-2 py-0.5 tracking-widest uppercase mb-2">
+          VÉGLEGES JÓVÁHAGYÁS (2/2)
+        </div>
+        <h3 class="font-block text-2xl text-white tracking-wide mb-2">TÉNYLEG BIZTOS VAGY BENNE?</h3>
+        <p class="text-xs text-white/80 leading-relaxed mb-4">
+          Válaszd ki, hogy csak az órát állítod vissza 60:00-ra, vagy az egész játékot és a segítségeket is újraindítod!
+        </p>
+        <div class="flex flex-col gap-2.5">
+          <button id="btnResetTimerOnly" type="button"
+            class="w-full py-2.5 border-2 border-white rounded-lg bg-white text-black font-block text-base tracking-wider hard-shadow-sm hard-shadow-active">
+            CSAK IDŐZÍTŐ (60:00)
+          </button>
+          <button id="btnResetFull" type="button"
+            class="w-full py-2.5 border-2 border-white rounded-lg bg-black text-white font-block text-base tracking-wider hard-shadow-sm hard-shadow-active">
+            TELJES ÚJRAINDÍTÁS
+          </button>
+          <button id="btnResetCancel2" type="button"
+            class="w-full py-2 border border-white/60 rounded-lg bg-black text-white/80 font-mono-tech text-xs font-bold tracking-wider mt-1">
+            MÉGSE
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== ALKALMAZÁS LOGIKA ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Konstansok
+      const STORAGE_KEY = 'wtf_escape_room_state_v1';
+      const INITIAL_SECONDS = 60 * 60; // 60:00
+      const TARGET_CODE = '052027';
+      const TARGET_WORD = 'DIAKNAPOK';
+      const MAX_MISTAKES = 7;
+
+      // Alapértelmezett állapot
+      const defaultState = {
+        phase: 'code', // 'code' | 'hangman' | 'victory'
+        remainingSeconds: INITIAL_SECONDS,
+        timerRunning: false,
+        lastTickTimestamp: null,
+        hintsUsed: [false, false, false],
+        guessedLetters: [],
+        mistakes: 0
+      };
+
+      let state = loadState();
+      let currentCodeInput = '';
+      let timerInterval = null;
+
+      // DOM elemek
+      const elTimerDisplay = document.getElementById('timerDisplay');
+      const elBtnTimerToggle = document.getElementById('btnTimerToggle');
+      const elIconPlay = document.getElementById('iconPlay');
+      const elIconPause = document.getElementById('iconPause');
+      const elBtnTimerReset = document.getElementById('btnTimerReset');
+
+      const elPhaseCode = document.getElementById('phaseCode');
+      const elPhaseHangman = document.getElementById('phaseHangman');
+      const elPhaseVictory = document.getElementById('phaseVictory');
+
+      const elCodeBoxes = document.querySelectorAll('.code-box');
+      const elCodeBoxesWrapper = document.getElementById('codeBoxesWrapper');
+      const elCodeFeedback = document.getElementById('codeFeedback');
+
+      const elHangmanMistakes = document.getElementById('hangmanMistakes');
+      const elWordDisplay = document.getElementById('wordDisplay');
+      const elAlphaKeyboard = document.getElementById('alphaKeyboard');
+      const elHangmanLoseBox = document.getElementById('hangmanLoseBox');
+      const elBtnHangmanRetry = document.getElementById('btnHangmanRetry');
+
+      const elWinRemainingTime = document.getElementById('winRemainingTime');
+      const elWinElapsedTime = document.getElementById('winElapsedTime');
+      const elWinHintsLeft = document.getElementById('winHintsLeft');
+
+      const elHintsCounter = document.getElementById('hintsCounter');
+      const elHintBtns = document.querySelectorAll('.hint-btn');
+
+      // Reset modális elemek
+      const elResetModal = document.getElementById('resetModal');
+      const elResetStep1 = document.getElementById('resetStep1');
+      const elResetStep2 = document.getElementById('resetStep2');
+
+      /* ==================== ÁLLAPOT MENTÉS / BETÖLTÉS ==================== */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const parsed = JSON.parse(raw);
+          const merged = { ...structuredClone(defaultState), ...parsed };
+
+          // Ha az időzítő futott az oldal bezárásakor, számoljuk le az eltelt időt
+          if (merged.timerRunning && merged.lastTickTimestamp && merged.phase !== 'victory') {
+            const elapsedSec = Math.floor((Date.now() - merged.lastTickTimestamp) / 1000);
+            merged.remainingSeconds = Math.max(0, merged.remainingSeconds - elapsedSec);
+            merged.lastTickTimestamp = Date.now();
+            if (merged.remainingSeconds === 0) {
+              merged.timerRunning = false;
+            }
+          }
+          return merged;
+        } catch (e) {
+          return structuredClone(defaultState);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // localStorage nem elérhető (pl. privát mód)
+        }
+      }
+
+      /* ==================== IDŐZÍTŐ KEZELÉS ==================== */
+      function formatTime(totalSeconds) {
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = totalSeconds % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function renderTimer() {
+        elTimerDisplay.textContent = formatTime(state.remainingSeconds);
+        if (state.timerRunning) {
+          elIconPlay.classList.add('hidden');
+          elIconPause.classList.remove('hidden');
+        } else {
+          elIconPlay.classList.remove('hidden');
+          elIconPause.classList.add('hidden');
+        }
+      }
+
+      function startTimerLoop() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          if (!state.timerRunning || state.phase === 'victory') return;
+          if (state.remainingSeconds > 0) {
+            state.remainingSeconds -= 1;
+            state.lastTickTimestamp = Date.now();
+            renderTimer();
+            saveState();
+          } else {
+            state.timerRunning = false;
+            renderTimer();
+            saveState();
+          }
+        }, 1000);
+      }
+
+      elBtnTimerToggle.addEventListener('click', () => {
+        if (state.phase === 'victory') return;
+        state.timerRunning = !state.timerRunning;
+        state.lastTickTimestamp = state.timerRunning ? Date.now() : null;
+        renderTimer();
+        saveState();
+      });
+
+      /* ==================== DUPLA JÓVÁHAGYÁSOS RESET ==================== */
+      elBtnTimerReset.addEventListener('click', () => {
+        elResetStep1.classList.remove('hidden');
+        elResetStep2.classList.add('hidden');
+        elResetModal.classList.remove('hidden');
+      });
+
+      document.getElementById('btnResetCancel1').addEventListener('click', closeResetModal);
+      document.getElementById('btnResetCancel2').addEventListener('click', closeResetModal);
+
+      document.getElementById('btnResetNext').addEventListener('click', () => {
+        elResetStep1.classList.add('hidden');
+        elResetStep2.classList.remove('hidden');
+      });
+
+      // Csak az időzítő visszaállítása 60:00-ra
+      document.getElementById('btnResetTimerOnly').addEventListener('click', () => {
+        state.remainingSeconds = INITIAL_SECONDS;
+        state.timerRunning = false;
+        state.lastTickTimestamp = null;
+        saveState();
+        renderTimer();
+        closeResetModal();
+      });
+
+      // Teljes játék + időzítő + segítségek visszaállítása
+      document.getElementById('btnResetFull').addEventListener('click', () => {
+        state = structuredClone(defaultState);
+        currentCodeInput = '';
+        saveState();
+        renderAll();
+        closeResetModal();
+      });
+
+      function closeResetModal() {
+        elResetModal.classList.add('hidden');
+      }
+
+      /* ==================== 3 SEGÍTSÉG RENDSZER ==================== */
+      function getRemainingHintsCount() {
+        return state.hintsUsed.filter((used) => !used).length;
+      }
+
+      function renderHints() {
+        const left = getRemainingHintsCount();
+        elHintsCounter.textContent = `3/${left}`;
+        elHintBtns.forEach((btn, idx) => {
+          if (state.hintsUsed[idx]) {
+            btn.classList.add('hint-used');
+            btn.setAttribute('aria-disabled', 'true');
+          } else {
+            btn.classList.remove('hint-used');
+            btn.removeAttribute('aria-disabled');
+          }
+        });
+      }
+
+      elHintBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-hint-index'));
+          if (state.hintsUsed[idx]) return; // Már felhasznált, nem kapcsolható vissza
+          state.hintsUsed[idx] = true;
+          saveState();
+          renderHints();
+        });
+      });
+
+      /* ==================== 1. FÁZIS: KÓDFEJTVÉNY ==================== */
+      function renderCodeBoxes() {
+        elCodeBoxes.forEach((box, idx) => {
+          box.textContent = currentCodeInput[idx] || '';
+          if (currentCodeInput[idx]) {
+            box.classList.add('bg-white', 'text-black');
+            box.classList.remove('bg-black', 'text-white');
+          } else {
+            box.classList.remove('bg-white', 'text-black');
+            box.classList.add('bg-black', 'text-white');
+          }
+        });
+      }
+
+      document.querySelectorAll('.num-key').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (currentCodeInput.length >= 6) return;
+          currentCodeInput += btn.getAttribute('data-num');
+          elCodeFeedback.innerHTML = '&nbsp;';
+          renderCodeBoxes();
+        });
+      });
+
+      document.getElementById('btnCodeDel').addEventListener('click', () => {
+        if (currentCodeInput.length === 0) return;
+        currentCodeInput = currentCodeInput.slice(0, -1);
+        elCodeFeedback.innerHTML = '&nbsp;';
+        renderCodeBoxes();
+      });
+
+      document.getElementById('btnCodeOk').addEventListener('click', checkCode);
+
+      function checkCode() {
+        if (currentCodeInput.length < 6) {
+          triggerCodeError('ADJ MEG 6 SZÁMJEGYET!');
+          return;
+        }
+
+        if (currentCodeInput === TARGET_CODE) {
+          elCodeFeedback.textContent = 'KÓD ELFOGADVA! FELOLDÁS...';
+          elCodeBoxes.forEach((box) => box.classList.add('animate-unlock'));
+          setTimeout(() => {
+            elCodeBoxes.forEach((box) => box.classList.remove('animate-unlock'));
+            state.phase = 'hangman';
+            saveState();
+            renderPhase();
+            renderHangman();
+          }, 1100);
+        } else {
+          triggerCodeError('HIBÁS KÓD!');
+          setTimeout(() => {
+            currentCodeInput = '';
+            renderCodeBoxes();
+          }, 420);
+        }
+      }
+
+      function triggerCodeError(msg) {
+        elCodeFeedback.textContent = msg;
+        elCodeBoxesWrapper.classList.remove('animate-shake');
+        void elCodeBoxesWrapper.offsetWidth; // reflow
+        elCodeBoxesWrapper.classList.add('animate-shake');
+      }
+
+      /* ==================== 2. FÁZIS: AKASZTÓFA ==================== */
+      const KEYBOARD_ROWS = [
+        ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+        ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+        ['Z', 'X', 'C', 'V', 'B', 'N', 'M']
+      ];
+
+      function buildAlphaKeyboard() {
+        elAlphaKeyboard.innerHTML = '';
+        KEYBOARD_ROWS.forEach((row) => {
+          const rowDiv = document.createElement('div');
+          rowDiv.className = 'flex items-center justify-center gap-1';
+          row.forEach((letter) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = letter;
+            btn.dataset.letter = letter;
+            btn.className = 'alpha-key flex-1 max-w-[34px] h-10 border-2 border-white rounded-md bg-black text-white font-block text-base hard-shadow-sm hard-shadow-active';
+            btn.addEventListener('click', () => handleLetterGuess(letter));
+            rowDiv.appendChild(btn);
+          });
+          elAlphaKeyboard.appendChild(rowDiv);
+        });
+      }
+
+      function handleLetterGuess(letter) {
+        if (state.phase !== 'hangman') return;
+        if (state.mistakes >= MAX_MISTAKES) return;
+        if (state.guessedLetters.includes(letter)) return;
+
+        state.guessedLetters.push(letter);
+
+        if (!TARGET_WORD.includes(letter)) {
+          state.mistakes += 1;
+        }
+
+        // Győzelem ellenőrzése
+        const isWon = TARGET_WORD.split('').every((ch) => state.guessedLetters.includes(ch));
+        if (isWon) {
+          state.phase = 'victory';
+          state.timerRunning = false; // Az időzítő azonnal megáll
+          state.lastTickTimestamp = null;
+          saveState();
+          renderTimer();
+          renderPhase();
+          renderVictory();
+          return;
+        }
+
+        saveState();
+        renderHangman();
+      }
+
+      function renderHangman() {
+        // Hibaszámláló
+        elHangmanMistakes.textContent = `${state.mistakes}/${MAX_MISTAKES}`;
+
+        // SVG részek megjelenítése
+        for (let i = 1; i <= MAX_MISTAKES; i++) {
+          const part = document.getElementById(`hm-part-${i}`);
+          if (part) {
+            if (i <= state.mistakes) {
+              part.classList.remove('hidden');
+            } else {
+              part.classList.add('hidden');
+            }
+          }
+        }
+
+        // Szó dobozok (DIAKNAPOK)
+        elWordDisplay.innerHTML = '';
+        TARGET_WORD.split('').forEach((ch) => {
+          const revealed = state.guessedLetters.includes(ch);
+          const slot = document.createElement('div');
+          slot.className = 'w-8 h-10 border-b-[3px] border-white flex items-center justify-center font-block text-2xl text-white';
+          slot.textContent = revealed ? ch : '';
+          elWordDisplay.appendChild(slot);
+        });
+
+        // Billentyűzet állapot
+        document.querySelectorAll('.alpha-key').forEach((btn) => {
+          const l = btn.dataset.letter;
+          if (state.guessedLetters.includes(l)) {
+            btn.classList.add('key-used');
+          } else {
+            btn.classList.remove('key-used');
+          }
+        });
+
+        // Vereség állapot
+        if (state.mistakes >= MAX_MISTAKES) {
+          elHangmanLoseBox.classList.remove('hidden');
+          elAlphaKeyboard.classList.add('hidden');
+        } else {
+          elHangmanLoseBox.classList.add('hidden');
+          elAlphaKeyboard.classList.remove('hidden');
+        }
+      }
+
+      // Akasztófa újrapróbálás (az időzítő tovább megy)
+      elBtnHangmanRetry.addEventListener('click', () => {
+        state.guessedLetters = [];
+        state.mistakes = 0;
+        saveState();
+        renderHangman();
+      });
+
+      /* ==================== 3. FÁZIS: GYŐZELMI KÉPERNYŐ ==================== */
+      function renderVictory() {
+        const elapsed = INITIAL_SECONDS - state.remainingSeconds;
+        elWinRemainingTime.textContent = formatTime(state.remainingSeconds);
+        elWinElapsedTime.textContent = formatTime(elapsed);
+        elWinHintsLeft.textContent = `3/${getRemainingHintsCount()}`;
+      }
+
+      /* ==================== FÁZISVÁLTÁS ÉS INICIALIZÁLÁS ==================== */
+      function renderPhase() {
+        elPhaseCode.classList.add('hidden');
+        elPhaseHangman.classList.add('hidden');
+        elPhaseVictory.classList.add('hidden');
+
+        if (state.phase === 'code') {
+          elPhaseCode.classList.remove('hidden');
+        } else if (state.phase === 'hangman') {
+          elPhaseHangman.classList.remove('hidden');
+        } else if (state.phase === 'victory') {
+          elPhaseVictory.classList.remove('hidden');
+        }
+      }
+
+      function renderAll() {
+        renderTimer();
+        renderHints();
+        renderCodeBoxes();
+        renderPhase();
+        if (state.phase === 'hangman') renderHangman();
+        if (state.phase === 'victory') renderVictory();
+      }
+
+      // Indítás
+      buildAlphaKeyboard();
+      renderAll();
+      startTimerLoop();
+    })();
+  </script>
+</body>
+</html>
